@@ -1,7 +1,14 @@
 import { useCallback, useState } from 'react';
 
+const DEFAULT_API_BASE =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1'
+    ? 'https://devpilot-ai-7glj.onrender.com'
+    : 'http://localhost:8000';
+
 const API_BASE =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8000';
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || DEFAULT_API_BASE;
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') ||
   'https://omuokczcparvvgbnlbrh.supabase.co';
