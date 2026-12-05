@@ -164,6 +164,11 @@ export function LoginPage() {
                 Beginner
               </button>
             </div>
+            <div className="mt-2 space-y-0.5 rounded-sm border border-light-border bg-light-surface p-2 font-code text-[10px] text-light-secondary-text dark:border-dark-border dark:bg-dark-surface dark:text-dark-secondary-text">
+              <div>admin@demo.devpilot.local / Admin@123</div>
+              <div>developer@demo.devpilot.local / Dev@123</div>
+              <div>beginner@demo.devpilot.local / Learn@123</div>
+            </div>
           </div>
         ) : (
           <>
