@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { IdeLayout } from '@layouts/IdeLayout';
+import { LandingPage } from '@pages/LandingPage';
 import { LoginPage } from '@pages/LoginPage';
 import { WorkspacePage } from '@pages/WorkspacePage';
 
@@ -17,6 +18,7 @@ export function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route
             element={
@@ -25,7 +27,7 @@ export function App() {
               </RequireAuth>
             }
           >
-            <Route path="/" element={<WorkspacePage />} />
+            <Route path="/ide" element={<WorkspacePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

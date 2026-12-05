@@ -23,7 +23,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!isDemoMode && handleOAuthCallback()) {
-      navigate('/');
+      navigate('/ide');
     }
   }, [handleOAuthCallback, isDemoMode, navigate]);
 
@@ -32,7 +32,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       await demoSignIn(demoEmail, demoPass);
-      navigate('/');
+      navigate('/ide');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Demo sign in failed.');
     } finally {
@@ -48,16 +48,16 @@ export function LoginPage() {
     try {
       if (isDemoMode) {
         await demoSignIn(email, password);
-        navigate('/');
+        navigate('/ide');
         return;
       }
       if (mode === 'signin') {
         await signIn(email, password);
-        navigate('/');
+        navigate('/ide');
       } else if (mode === 'signup') {
         const immediate = await signUp(email, password);
         if (immediate) {
-          navigate('/');
+          navigate('/ide');
         } else {
           setMessage('Registration successful. Check your email to verify your account.');
         }

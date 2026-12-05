@@ -50,6 +50,16 @@ export function AiAssistantPanel({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
+  // Reset AI chat context when switching projects
+  useEffect(() => {
+    abortRef.current?.abort();
+    setMessages([]);
+    setConversationId(null);
+    setError(null);
+    setHistory([]);
+    setLoading(false);
+  }, [projectId]);
+
   const toggleMode = () => {
     const next: ExplanationMode = mode === 'professional' ? 'beginner' : 'professional';
     setMode(next);
