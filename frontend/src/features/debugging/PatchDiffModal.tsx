@@ -35,7 +35,7 @@ export function PatchDiffModal({ patch, onApprove, onReject, onCancel }: PatchDi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="flex h-[80vh] w-full max-w-5xl flex-col rounded-md border border-light-border bg-light-surface shadow-xl dark:border-dark-border dark:bg-dark-surface">
+      <div className="dp-scale-in flex h-[80vh] w-full max-w-5xl flex-col rounded-md border border-light-border bg-light-surface shadow-xl dark:border-dark-border dark:bg-dark-surface-elevated">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-light-border px-4 py-2.5 dark:border-dark-border">
           <div>

@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import json
+from pathlib import Path
 from typing import Optional
 import uuid
 from fastapi import HTTPException, status
@@ -22,16 +24,37 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class WorkspaceStorageService:
-    """In-memory workspace storage service with strict ownership, path, and concurrency checks.
+_DEMO_STORE_PATH = Path(__file__).resolve().parents[2] / ".demo_workspace_store.json"
 
-    Structured to mirror the Supabase PostgreSQL schema (001_initial_schema.sql)
-    so it can be backed by Supabase PostgREST/asyncpg without changing API contracts.
-    """
+
+class WorkspaceStorageService:
+    """Workspace storage service with Supabase PostgREST + persistent local demo store."""
 
     def __init__(self) -> None:
         self._projects: dict[str, dict] = {}
         self._files: dict[str, dict] = {}
+        self._load_local_store()
+
+    def _load_local_store(self) -> None:
+        if settings.app_env == "test" or not _DEMO_STORE_PATH.exists():
+            return
+        try:
+            data = json.loads(_DEMO_STORE_PATH.read_text(encoding="utf-8"))
+            self._projects = data.get("projects", {})
+            self._files = data.get("files", {})
+        except Exception:
+            pass
+
+    def _save_local_store(self) -> None:
+        if settings.app_env == "test":
+            return
+        try:
+            _DEMO_STORE_PATH.write_text(
+                json.dumps({"projects": self._projects, "files": self._files}, default=str),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
 
     def reset(self) -> None:
         self._projects.clear()
@@ -128,6 +151,7 @@ class WorkspaceStorageService:
             "updated_at": now,
         }
         self._projects[project["id"]] = project
+        self._save_local_store()
         return ProjectResponse(**project)
 
     def _get_owned_project(self, owner_id: str, project_id: str) -> dict:
@@ -366,6 +390,7 @@ class WorkspaceStorageService:
         }
         self._files[node["id"]] = node
         project["updated_at"] = now
+        self._save_local_store()
         return FileNodeResponse(**node)
 
     def get_file(
@@ -475,6 +500,7 @@ class WorkspaceStorageService:
         node["version"] += 1
         node["updated_at"] = now
         project["updated_at"] = now
+        self._save_local_store()
         return FileNodeResponse(**node)
 
     def delete_file(

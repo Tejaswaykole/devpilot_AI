@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
@@ -65,7 +66,15 @@ async def ai_chat(
             conv["id"], "user", payload.prompt, access_token=user.access_token
         )
         messages = [
-            {"role": "system", "content": f"You are DevPilot AI.\n\n{ctx.context_text}"},
+            {
+                "role": "system",
+                "content": (
+                    "You are DevPilot AI, a concise coding assistant. "
+                    "Be direct and brief: answer only what was asked using 2-5 short bullet points or a minimal code snippet. "
+                    "Only give a detailed breakdown if the user explicitly asks for 'detail' or 'step-by-step'.\n\n"
+                    f"{ctx.context_text}"
+                ),
+            },
             {"role": "user", "content": payload.prompt},
         ]
 
@@ -73,7 +82,7 @@ async def ai_chat(
             chunks: list[str] = []
             async for chunk in groq_client.stream_chat_completion(messages=messages, model=payload.model):
                 chunks.append(chunk)
-                yield f"data: {chunk}\n\n"
+                yield f"data: {json.dumps(chunk)}\n\n"
             ai_orchestrator._append_message(
                 conv["id"],
                 "assistant",

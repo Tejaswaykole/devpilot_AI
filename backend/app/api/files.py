@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, status
 
+from app.api.workspace import record_project_history
 from app.core.security import AuthenticatedUser, get_current_user
 from app.models.schemas import (
     FileCreate,
@@ -72,13 +73,28 @@ def save_file_content(
     payload: FileSaveContent,
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> FileNodeResponse:
-    return storage_service.save_file_content(
+    prev = storage_service.get_file(
+        owner_id=user.user_id, project_id=project_id, file_id=file_id, access_token=user.access_token
+    )
+    updated = storage_service.save_file_content(
         owner_id=user.user_id,
         project_id=project_id,
         file_id=file_id,
         payload=payload,
         access_token=user.access_token,
     )
+    record_project_history(
+        owner_id=user.user_id,
+        project_id=project_id,
+        file_id=updated.id,
+        file_path=updated.path,
+        version=updated.version,
+        change_type="modify",
+        change_source="manual",
+        previous_content=prev.content,
+        new_content=updated.content,
+    )
+    return updated
 
 
 @router.delete("/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)

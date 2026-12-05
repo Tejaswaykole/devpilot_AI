@@ -18,6 +18,7 @@ from app.models.debugging import (
     PatchProposal,
     RiskLevel,
 )
+from app.api.workspace import record_project_history
 from app.models.schemas import FileSaveContent
 from app.services.context_engine import build_context_package, is_excluded_path
 from app.services.groq_client import groq_client
@@ -239,6 +240,17 @@ class DebuggingService:
                         previous_version=prev_version,
                         new_version=updated.version,
                     )
+                )
+                record_project_history(
+                    owner_id=owner_id,
+                    project_id=payload.patch.project_id,
+                    file_id=file_id,
+                    file_path=clean_path,
+                    version=updated.version,
+                    change_type="modify",
+                    change_source="ai",
+                    previous_content=fp.original_content,
+                    new_content=fp.replacement_content,
                 )
         except Exception as exc:
             # Atomic rollback of any files already updated in this batch

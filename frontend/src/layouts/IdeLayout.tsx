@@ -1,6 +1,8 @@
 import {
+  Award,
   Files,
   GitBranch,
+  History,
   LogIn,
   LogOut,
   Moon,
@@ -9,7 +11,7 @@ import {
   Sun,
   Terminal,
 } from 'lucide-react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { IconButton } from '@components/IconButton';
 import { useAuth } from '@hooks/useAuth';
 import { useTheme } from '@hooks/useTheme';
@@ -18,6 +20,8 @@ export function IdeLayout() {
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated, isDemoMode, email, role, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeView = searchParams.get('view') || 'explorer';
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface">
@@ -73,26 +77,52 @@ export function IdeLayout() {
 
       {/* Main IDE Body */}
       <div className="flex min-h-0 flex-1">
-        {/* Activity Bar */}
+        {/* Activity Bar (48px) */}
         <aside
           aria-label="Activity Bar"
-          className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-light-border bg-light-surface-sidebar py-2 dark:border-dark-border dark:bg-dark-surface-sidebar"
+          className="flex w-12 shrink-0 flex-col items-center justify-between border-r border-light-border bg-light-surface-sidebar py-2 dark:border-dark-border dark:bg-dark-surface-sidebar"
         >
-          <div className="flex flex-col items-center gap-1.5">
-            <IconButton label="Explorer" active>
-              <Files className="h-4 w-4" />
+          <div className="flex flex-col items-center gap-2">
+            <IconButton
+              label="Explorer"
+              active={activeView === 'explorer'}
+              onClick={() => setSearchParams({ view: 'explorer' })}
+            >
+              <Files className="h-5 w-5" />
             </IconButton>
-            <IconButton label="Search">
-              <Search className="h-4 w-4" />
+            <IconButton
+              label="Search"
+              active={activeView === 'search'}
+              onClick={() => setSearchParams({ view: 'search' })}
+            >
+              <Search className="h-5 w-5" />
             </IconButton>
-            <IconButton label="Source Control">
-              <GitBranch className="h-4 w-4" />
+            <IconButton
+              label="Source Control"
+              active={activeView === 'git'}
+              onClick={() => setSearchParams({ view: 'git' })}
+            >
+              <GitBranch className="h-5 w-5" />
+            </IconButton>
+            <IconButton
+              label="Project History"
+              active={activeView === 'history'}
+              onClick={() => setSearchParams({ view: 'history' })}
+            >
+              <History className="h-5 w-5" />
+            </IconButton>
+            <IconButton
+              label="Code Score"
+              active={activeView === 'score'}
+              onClick={() => setSearchParams({ view: 'score' })}
+            >
+              <Award className="h-5 w-5" />
             </IconButton>
           </div>
 
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col items-center gap-2">
             <IconButton label="Settings">
-              <Settings className="h-4 w-4" />
+              <Settings className="h-5 w-5" />
             </IconButton>
           </div>
         </aside>

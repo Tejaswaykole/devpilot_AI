@@ -1,5 +1,5 @@
-import { AlertCircle, Bot, FileText, History, Loader2, RotateCcw, Send, Sparkles, Square, Trash2, Wrench } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { AlertCircle, Bot, FileText, History, Loader2, Play, RotateCcw, Send, Sparkles, Square, Trash2, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { IconButton } from '@components/IconButton';
 import { MarkdownMessage } from '@components/MarkdownMessage';
 import { api } from '@services/api';
@@ -18,6 +18,7 @@ interface AiAssistantPanelProps {
   activeFileName: string | null;
   onPatchGenerated?: (patch: PatchProposal) => void;
   onRollbackApplied?: () => void;
+  onRunSuggestedCommand?: (filePath: string) => void;
 }
 
 export function AiAssistantPanel({
@@ -26,6 +27,7 @@ export function AiAssistantPanel({
   activeFileName,
   onPatchGenerated,
   onRollbackApplied,
+  onRunSuggestedCommand,
 }: AiAssistantPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -36,9 +38,17 @@ export function AiAssistantPanel({
     const saved = localStorage.getItem('devpilot-explanation-mode');
     return saved === 'beginner' || saved === 'professional' ? saved : 'professional';
   });
+  const [selectedModel, setSelectedModel] = useState<string>(() => {
+    return localStorage.getItem('devpilot-ai-model') || 'openai/gpt-oss-120b';
+  });
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState<ChangeHistoryRecord[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
 
   const toggleMode = () => {
     const next: ExplanationMode = mode === 'professional' ? 'beginner' : 'professional';
@@ -114,6 +124,7 @@ export function AiAssistantPanel({
           prompt: trimmed,
           conversation_id: conversationId,
           active_file_id: activeFileId,
+          model: selectedModel,
         },
         (chunk) => {
           setMessages((prev) =>
@@ -149,7 +160,7 @@ export function AiAssistantPanel({
   return (
     <aside
       aria-label="AI Assistant"
-      className="flex w-80 shrink-0 flex-col border-l border-light-border bg-light-surface-sidebar dark:border-dark-border dark:bg-dark-surface-sidebar"
+      className="flex w-[350px] shrink-0 flex-col border-l border-light-border bg-light-surface-sidebar transition-all duration-150 dark:border-dark-border dark:bg-dark-surface-sidebar"
     >
       {/* Header */}
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-light-border px-3 dark:border-dark-border">
@@ -158,6 +169,20 @@ export function AiAssistantPanel({
           <span>DevPilot AI</span>
         </div>
         <div className="flex items-center gap-1">
+          <select
+            aria-label="Select AI Model"
+            value={selectedModel}
+            onChange={(e) => {
+              setSelectedModel(e.target.value);
+              localStorage.setItem('devpilot-ai-model', e.target.value);
+            }}
+            className="max-w-[115px] truncate rounded-sm border border-light-border bg-light-surface px-1 py-0.5 text-[10px] dark:border-dark-border dark:bg-dark-surface"
+          >
+            <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
+            <option value="openai/gpt-oss-20b">GPT-OSS 20B</option>
+            <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
+            <option value="allam-2-7b">Allam 2 7B</option>
+          </select>
           <button
             type="button"
             onClick={toggleMode}
@@ -265,17 +290,31 @@ export function AiAssistantPanel({
             <div
               key={msg.id}
               className={[
-                'rounded-sm p-2.5',
+                'dp-fade-in rounded-sm p-2.5',
                 msg.role === 'user'
-                  ? 'bg-light-primary/10 text-light-on-surface dark:bg-dark-primary/15 dark:text-dark-on-surface'
-                  : 'border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface',
+                  ? 'bg-light-primary/10 text-light-on-surface dark:bg-dark-active dark:text-dark-on-surface'
+                  : 'border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface-elevated',
               ].join(' ')}
             >
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-light-muted-text dark:text-dark-muted-text">
                 {msg.role === 'user' ? 'You' : 'DevPilot AI'}
               </div>
               {msg.role === 'assistant' ? (
-                <MarkdownMessage content={msg.content} />
+                <>
+                  <MarkdownMessage content={msg.content} />
+                  {onRunSuggestedCommand &&
+                    activeFileName &&
+                    /\b(python|node|pytest)\b/.test(msg.content) && (
+                      <button
+                        type="button"
+                        onClick={() => onRunSuggestedCommand(activeFileName)}
+                        className="mt-2 inline-flex items-center gap-1 rounded-sm border border-light-border bg-light-surface-panel px-2 py-1 text-[11px] font-medium hover:bg-light-surface-elevated dark:border-dark-border dark:bg-dark-surface dark:hover:bg-dark-hover"
+                      >
+                        <Play className="h-3 w-3 text-light-primary dark:text-dark-primary" />
+                        Run {activeFileName} in Sandbox
+                      </button>
+                    )}
+                </>
               ) : (
                 <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
               )}
@@ -308,6 +347,7 @@ export function AiAssistantPanel({
             <span>{error}</span>
           </div>
         )}
+        <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}

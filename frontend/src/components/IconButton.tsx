@@ -19,10 +19,10 @@ export function IconButton({
       title={label}
       aria-label={label}
       className={[
-        'inline-flex items-center justify-center rounded-sm p-1.5 transition-colors duration-150',
+        'inline-flex items-center justify-center rounded-sm p-1.5 transition-all duration-150 active:scale-95',
         active
-          ? 'text-light-primary dark:text-dark-primary bg-light-surface-panel dark:bg-dark-surface-elevated'
-          : 'text-light-secondary-text dark:text-dark-secondary-text hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-panel/70 dark:hover:bg-dark-surface-elevated/70',
+          ? 'text-light-primary dark:text-dark-on-surface bg-light-surface-panel dark:bg-dark-active'
+          : 'text-light-secondary-text dark:text-dark-secondary-text hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-panel/70 dark:hover:bg-dark-hover',
         className,
       ].join(' ')}
       {...props}

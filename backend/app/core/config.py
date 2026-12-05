@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     # Execution (A3)
     execution_enabled: bool = False
     execution_sandbox_backend: str = "docker"
-    execution_default_timeout_seconds: int = 10
-    execution_max_timeout_seconds: int = 30
+    execution_default_timeout_seconds: int = 30
+    execution_max_timeout_seconds: int = 60
     execution_max_output_bytes: int = 65536
     execution_session_ttl_seconds: int = 300
     execution_cleanup_enabled: bool = True

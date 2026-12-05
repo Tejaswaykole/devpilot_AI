@@ -3,10 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
+from app.api.code_score import router as code_score_router
 from app.api.debugging import router as debugging_router
 from app.api.execution import router as execution_router
 from app.api.files import router as files_router
 from app.api.projects import router as projects_router
+from app.api.workspace import router as workspace_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -29,6 +31,8 @@ app.include_router(files_router)
 app.include_router(ai_router)
 app.include_router(execution_router)
 app.include_router(debugging_router)
+app.include_router(workspace_router)
+app.include_router(code_score_router)
 
 
 @app.get("/health")

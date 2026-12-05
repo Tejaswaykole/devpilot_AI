@@ -1,12 +1,17 @@
 import { AlertCircle, Code2, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AiAssistantPanel } from '@features/ai/AiAssistantPanel';
+import { CodeScoreView } from '@features/codeScore/CodeScoreView';
 import { PatchDiffModal } from '@features/debugging/PatchDiffModal';
 import { CodeEditor } from '@features/editor/CodeEditor';
 import { EditorTabs } from '@features/editor/EditorTabs';
 import { BottomPanel } from '@features/execution/BottomPanel';
 import { FileTree } from '@features/explorer/FileTree';
 import { ProjectSidebarHeader } from '@features/projects/ProjectSidebarHeader';
+import { ProjectHistoryPanel } from '@features/workspace/ProjectHistoryPanel';
+import { SearchPanel } from '@features/workspace/SearchPanel';
+import { SourceControlPanel } from '@features/workspace/SourceControlPanel';
 import { api } from '@services/api';
 import type { PatchProposal } from '@/types/debugging';
 import type { BottomPanelTab, ExecutionOutput, RuntimeErrorEvent } from '@/types/execution';
@@ -14,6 +19,8 @@ import type { EditorTab, FileTreeNode, Project } from '@/types/workspace';
 import { getMonacoLanguage } from '@utils/languageRegistry';
 
 export function WorkspacePage() {
+  const [searchParams] = useSearchParams();
+  const sidebarView = searchParams.get('view') || 'explorer';
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [search, setSearch] = useState('');
@@ -50,6 +57,79 @@ export function WorkspacePage() {
   useEffect(() => {
     void loadProjects(search);
   }, [loadProjects, search]);
+
+  // Restore last workspace state on mount (backend + per-user localStorage fallback)
+  useEffect(() => {
+    if (loading || projects.length === 0) return;
+    let cancelled = false;
+    const userEmail = localStorage.getItem('devpilot-user-email') || 'default';
+    const localKey = `devpilot-workspace-state-${userEmail}`;
+    void (async () => {
+      try {
+        let st = await api.getWorkspaceState();
+        if (!st.last_project_id) {
+          const raw = localStorage.getItem(localKey);
+          if (raw) st = JSON.parse(raw);
+        }
+        if (cancelled) return;
+        const proj = projects.find((p) => p.id === st.last_project_id);
+        if (proj) {
+          setActiveProject(proj);
+          setBottomOpen(st.bottom_open);
+          setBottomTab((st.bottom_tab as BottomPanelTab) || 'output');
+          const restoredTabs: EditorTab[] = [];
+          for (const fid of st.open_tabs) {
+            try {
+              const f = await api.getFile(proj.id, fid);
+              restoredTabs.push({
+                fileId: f.id,
+                projectId: f.project_id,
+                name: f.name,
+                path: f.path,
+                language: getMonacoLanguage(f.name),
+                content: f.content,
+                savedContent: f.content,
+                version: f.version,
+                isDirty: false,
+              });
+            } catch {
+              // skip deleted files
+            }
+          }
+          if (!cancelled && restoredTabs.length > 0) {
+            setTabs(restoredTabs);
+            setActiveFileId(
+              restoredTabs.some((t) => t.fileId === st.active_file_id)
+                ? st.active_file_id
+                : restoredTabs[0].fileId,
+            );
+          }
+        }
+      } catch {
+        // ignore if no saved state
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  // Persist workspace state on changes (backend + per-user localStorage)
+  useEffect(() => {
+    if (loading || !activeProject) return;
+    const payload = {
+      last_project_id: activeProject.id,
+      open_tabs: tabs.map((t) => t.fileId),
+      active_file_id: activeFileId,
+      bottom_open: bottomOpen,
+      bottom_tab: bottomTab,
+      sidebar_view: sidebarView,
+    };
+    const userEmail = localStorage.getItem('devpilot-user-email') || 'default';
+    localStorage.setItem(`devpilot-workspace-state-${userEmail}`, JSON.stringify(payload));
+    void api.saveWorkspaceState(payload);
+  }, [loading, activeProject, tabs, activeFileId, bottomOpen, bottomTab, sidebarView]);
 
   const loadTree = useCallback(async (projectId: string) => {
     try {
@@ -395,7 +475,7 @@ export function WorkspacePage() {
   return (
     <div className="flex min-h-0 flex-1">
       {/* Left Sidebar: Projects & Explorer */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-light-border bg-light-surface-sidebar dark:border-dark-border dark:bg-dark-surface-sidebar">
+      <aside className="flex w-72 shrink-0 flex-col border-r border-light-border bg-light-surface-sidebar transition-all duration-150 dark:border-dark-border dark:bg-dark-surface-sidebar">
         <ProjectSidebarHeader
           projects={projects}
           activeProject={activeProject}
@@ -450,6 +530,55 @@ export function WorkspacePage() {
           <div className="flex flex-1 items-center justify-center">
             <Loader2 className="h-4 w-4 animate-spin text-light-muted-text dark:text-dark-muted-text" />
           </div>
+        ) : sidebarView === 'search' ? (
+          <SearchPanel
+            projectId={activeProject?.id ?? null}
+            onOpenMatch={async (fileId) => {
+              if (!activeProject) return;
+              const file = await api.getFile(activeProject.id, fileId);
+              setTabs((prev) =>
+                prev.some((t) => t.fileId === file.id)
+                  ? prev
+                  : [
+                      ...prev,
+                      {
+                        fileId: file.id,
+                        projectId: file.project_id,
+                        name: file.name,
+                        path: file.path,
+                        language: getMonacoLanguage(file.name),
+                        content: file.content,
+                        savedContent: file.content,
+                        version: file.version,
+                        isDirty: false,
+                      },
+                    ],
+              );
+              setActiveFileId(file.id);
+            }}
+          />
+        ) : sidebarView === 'git' ? (
+          <SourceControlPanel projectId={activeProject?.id ?? null} />
+        ) : sidebarView === 'history' ? (
+          <ProjectHistoryPanel
+            projectId={activeProject?.id ?? null}
+            onRestored={() => {
+              if (activeProject) void loadTree(activeProject.id);
+            }}
+          />
+        ) : sidebarView === 'score' ? (
+          <CodeScoreView
+            projectId={activeProject?.id ?? null}
+            onFixFinding={async (prompt, filePath) => {
+              if (!activeProject) return;
+              const patch = await api.generatePatch({
+                project_id: activeProject.id,
+                prompt,
+                active_file_path: filePath,
+              });
+              setPendingPatch(patch);
+            }}
+          />
         ) : activeProject ? (
           <FileTree
             nodes={tree}
@@ -596,6 +725,9 @@ export function WorkspacePage() {
         onPatchGenerated={setPendingPatch}
         onRollbackApplied={() => {
           if (activeProject) void loadTree(activeProject.id);
+        }}
+        onRunSuggestedCommand={() => {
+          void handleRunActive();
         }}
       />
 

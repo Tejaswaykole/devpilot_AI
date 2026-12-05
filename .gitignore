@@ -10,6 +10,7 @@ frontend/.env
 *.pfx
 secrets.*
 credentials.*
+.demo_workspace_store.json
 
 # Build & TypeScript Cache
 *.tsbuildinfo
@@ -66,3 +67,7 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Additional Python / Backend
+.agent/
+*.log

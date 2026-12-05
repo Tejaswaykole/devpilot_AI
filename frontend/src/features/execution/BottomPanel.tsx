@@ -40,8 +40,8 @@ export function BottomPanel({
     <section
       aria-label="Bottom Panel"
       className={[
-        'flex shrink-0 flex-col border-t border-light-border bg-light-surface-sidebar dark:border-dark-border dark:bg-dark-surface-sidebar',
-        isOpen ? 'h-56' : 'h-8',
+        'flex shrink-0 flex-col border-t border-light-border bg-light-surface-sidebar transition-all duration-150 dark:border-dark-border dark:bg-dark-surface-sidebar',
+        isOpen ? 'h-36' : 'h-8',
       ].join(' ')}
     >
       {/* Tab Bar */}

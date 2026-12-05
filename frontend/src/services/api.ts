@@ -176,6 +176,7 @@ export const api = {
       conversation_id?: string | null;
       active_file_id?: string | null;
       selected_code?: string | null;
+      model?: string | null;
     },
     onChunk: (chunk: string) => void,
     signal?: AbortSignal,
@@ -211,7 +212,11 @@ export const api = {
         if (!line.startsWith('data: ')) continue;
         const data = line.slice(6);
         if (data === '[DONE]') return;
-        onChunk(data);
+        try {
+          onChunk(JSON.parse(data));
+        } catch {
+          onChunk(data);
+        }
       }
     }
   },
@@ -325,5 +330,162 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  // Workspace Search, Git, History & State (/api/v1/workspace)
+  searchProject(payload: {
+    project_id: string;
+    query: string;
+    case_sensitive?: boolean;
+    whole_word?: boolean;
+    use_regex?: boolean;
+    extension_filter?: string;
+  }) {
+    return request<{
+      total_matches: number;
+      files: Array<{
+        file_id: string;
+        file_path: string;
+        matches: Array<{ line: number; column: number; preview: string; match: string }>;
+      }>;
+    }>('/api/v1/workspace/search', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  gitStatus(projectId: string) {
+    return request<{
+      initialized: boolean;
+      branch: string | null;
+      changes: Array<{ path: string; staged: boolean; unstaged: boolean; status: string }>;
+    }>(`/api/v1/workspace/git/status?project_id=${encodeURIComponent(projectId)}`);
+  },
+
+  gitInit(projectId: string) {
+    return request<{ initialized: boolean; branch: string }>(
+      `/api/v1/workspace/git/init?project_id=${encodeURIComponent(projectId)}`,
+      { method: 'POST' },
+    );
+  },
+
+  gitStage(projectId: string, filePath: string) {
+    return request<{ status: string }>('/api/v1/workspace/git/stage', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, file_path: filePath }),
+    });
+  },
+
+  gitUnstage(projectId: string, filePath: string) {
+    return request<{ status: string }>('/api/v1/workspace/git/unstage', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, file_path: filePath }),
+    });
+  },
+
+  gitCommit(projectId: string, message: string) {
+    return request<{ status: string; message: string }>('/api/v1/workspace/git/commit', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, message }),
+    });
+  },
+
+  gitLog(projectId: string) {
+    return request<Array<{ hash: string; author: string; date: string; message: string }>>(
+      `/api/v1/workspace/git/log?project_id=${encodeURIComponent(projectId)}`,
+    );
+  },
+
+  getProjectHistory(projectId: string) {
+    return request<
+      Array<{
+        id: string;
+        file_id: string;
+        file_path: string;
+        version: number;
+        change_type: string;
+        change_source: string;
+        created_at: string;
+      }>
+    >(`/api/v1/workspace/history/${encodeURIComponent(projectId)}`);
+  },
+
+  restoreProjectVersion(projectId: string, historyId: string) {
+    return request<{ status: string; file_id: string; version: number; content: string }>(
+      `/api/v1/workspace/history/${encodeURIComponent(projectId)}/restore/${encodeURIComponent(historyId)}`,
+      { method: 'POST' },
+    );
+  },
+
+  getWorkspaceState() {
+    return request<{
+      last_project_id: string | null;
+      open_tabs: string[];
+      active_file_id: string | null;
+      bottom_open: boolean;
+      bottom_tab: string;
+      sidebar_view: string;
+    }>('/api/v1/workspace/state');
+  },
+
+  saveWorkspaceState(state: {
+    last_project_id: string | null;
+    open_tabs: string[];
+    active_file_id: string | null;
+    bottom_open: boolean;
+    bottom_tab: string;
+    sidebar_view: string;
+  }) {
+    return request('/api/v1/workspace/state', {
+      method: 'PUT',
+      body: JSON.stringify(state),
+    });
+  },
+
+  // Code Score (/api/v1/code-score)
+  evaluateCodeScore(payload: {
+    project_id: string;
+    mode: 'static' | 'ai_assisted';
+    problem_statement?: string;
+  }) {
+    return request<{
+      evaluation_id: string;
+      mode: 'static' | 'ai_assisted';
+      overall_score: number;
+      ruleset_version: string;
+      model_name: string | null;
+      dimensions: Array<{
+        id: string;
+        name: string;
+        status: 'evaluated' | 'not_applicable' | 'unavailable';
+        score: number;
+        max_score: number;
+        findings_count: number;
+      }>;
+      findings: Array<{
+        rule_id: string;
+        dimension: string;
+        severity: 'critical' | 'high' | 'medium' | 'low';
+        file_path: string;
+        line: number | null;
+        message: string;
+        recommendation: string;
+      }>;
+      created_at: string;
+    }>('/api/v1/code-score/evaluate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getCodeScoreHistory(projectId: string) {
+    return request<
+      Array<{
+        evaluation_id: string;
+        mode: 'static' | 'ai_assisted';
+        overall_score: number;
+        created_at: string;
+      }>
+    >(`/api/v1/code-score/history/${encodeURIComponent(projectId)}`);
   },
 };
