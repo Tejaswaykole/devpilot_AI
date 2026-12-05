@@ -78,5 +78,8 @@ def test_ai_assisted_code_score():
             headers=headers,
         )
     assert res.status_code == 200
-    assert res.json()["overall_score"] == 88.0
+    body = res.json()
+    evaluated = [d for d in body["dimensions"] if d["status"] == "evaluated"]
+    expected = round((sum(d["score"] for d in evaluated) / sum(d["max_score"] for d in evaluated)) * 100.0, 1)
+    assert body["overall_score"] == expected
     assert res.json()["mode"] == "ai_assisted"

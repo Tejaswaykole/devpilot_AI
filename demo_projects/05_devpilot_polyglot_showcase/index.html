@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPilot Polyglot Showcase</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <span class="badge">DevPilot AI • Polyglot Ready</span>
+      <h1>Multi-Language Workspace Showcase</h1>
+      <p>HTML, CSS, JavaScript, TypeScript, and Python running cleanly in one project.</p>
+    </header>
+
+    <section class="grid" aria-label="Supported Languages">
+      <article class="card">
+        <h2>Python</h2>
+        <p>Data processing &amp; backend logic in <code>main.py</code>.</p>
+      </article>
+      <article class="card">
+        <h2>JavaScript</h2>
+        <p>Node.js runtime execution in <code>index.js</code>.</p>
+      </article>
+      <article class="card">
+        <h2>TypeScript</h2>
+        <p>Strongly-typed logic in <code>main.ts</code>.</p>
+      </article>
+      <article class="card">
+        <h2>HTML &amp; CSS</h2>
+        <p>Live browser preview with responsive layout.</p>
+      </article>
+    </section>
+
+    <button id="statusBtn" type="button" class="btn">Check Runtime Status</button>
+    <p id="statusOutput" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const btn = document.getElementById("statusBtn");
+    const output = document.getElementById("statusOutput");
+    if (btn && output) {
+      btn.addEventListener("click", () => {
+        output.textContent = "All 5 runtimes (HTML, CSS, JS, TS, Python) are ready.";
+      });
+    }
+  </script>
+</body>
+</html>

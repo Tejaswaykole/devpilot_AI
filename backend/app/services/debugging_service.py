@@ -124,7 +124,12 @@ class DebuggingService:
             "You are DevPilot AI Patch Generator. Return ONLY valid JSON matching: "
             '{"explanation": "...", "risk_level": "low|medium|high", "expected_outcome": "...", '
             '"files": [{"file_path": "...", "original_content": "...", "replacement_content": "...", "change_description": "..."}]}. '
-            f"Never modify .env or secret files.\n\n{ctx.context_text}"
+            "Rules:\n"
+            "1. Make minimal, surgical changes that fix ONLY the requested issue.\n"
+            "2. Preserve all existing functionality, imports, docstrings, comments, type annotations, and tests.\n"
+            "3. Do NOT introduce new issues (no debug print/console.log, no bare except, no eval/exec, no hardcoded secrets, no TODOs).\n"
+            "4. Never modify .env or secret files.\n\n"
+            f"{ctx.context_text}"
         )
         res = await groq_client.chat_completion(
             messages=[

@@ -266,13 +266,41 @@ class CodeScoreEngine:
                 raw = raw[s : e + 1]
             parsed = json.loads(raw)
             ai_findings = [CodeScoreFinding(**f) for f in parsed.get("findings", [])]
-            overall = float(parsed.get("overall_score", static_baseline.overall_score))
-            overall = max(0.0, min(100.0, round(overall, 1)))
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"AI evaluation returned invalid schema: {exc}",
             )
+
+        # Recompute dimension scores and overall_score from static baseline + AI findings
+        # so the overall score always matches the displayed sub-scores.
+        dimensions: list[DimensionScore] = []
+        total_earned = 0.0
+        total_possible = 0.0
+        for dim in static_baseline.dimensions:
+            if dim.status != DimensionStatus.EVALUATED:
+                dimensions.append(dim.model_copy())
+                continue
+            dim_ai_findings = [f for f in ai_findings if f.dimension == dim.id]
+            ai_deduction = sum(SEVERITY_DEDUCTIONS[f.severity] for f in dim_ai_findings)
+            new_score = max(0.0, round(dim.score - ai_deduction, 2))
+            total_earned += new_score
+            total_possible += dim.max_score
+            dimensions.append(
+                dim.model_copy(
+                    update={
+                        "score": new_score,
+                        "findings_count": dim.findings_count + len(dim_ai_findings),
+                        "positive_observations": (
+                            ["No issues detected"]
+                            if (dim.findings_count + len(dim_ai_findings)) == 0
+                            else []
+                        ),
+                    }
+                )
+            )
+
+        overall = round((total_earned / total_possible) * 100.0, 1) if total_possible > 0 else 0.0
 
         report = CodeScoreReport(
             evaluation_id=str(uuid.uuid4()),
@@ -283,7 +311,7 @@ class CodeScoreEngine:
             ruleset_version=RULESET_VERSION,
             analyzer_versions=ANALYZER_VERSIONS,
             model_name=res.get("model", settings.groq_default_model),
-            dimensions=static_baseline.dimensions,
+            dimensions=dimensions,
             findings=ai_findings,
             created_at=_now(),
         )
