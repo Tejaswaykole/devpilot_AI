@@ -1,81 +1,60 @@
 # DevPilot AI
 
-**DevPilot AI** is an AI-powered developer workspace designed to streamline coding, project exploration, and intelligent assistance in a unified environment.
+**DevPilot AI** is an AI-powered developer workspace inspired by VS Code, featuring project/file management, Monaco Editor, Groq-powered project intelligence & debugging, safe multi-file diff review with rollback, and isolated execution/preview foundations.
 
 ---
 
-## Problem Statement
+## Features
 
-Modern software development often requires switching between editors, terminals, documentation, and external AI chat tools. This context switching slows down iteration, fragments project understanding, and makes AI assistance less aware of the active workspace.
+- **Project & File Management**: Create, rename, search, and delete projects and nested files/folders backed by Supabase PostgreSQL & Row Level Security (RLS).
+- **Monaco Editor**: Multi-tab editing, unsaved indicators, `Ctrl+S` / `Cmd+S` save, and centralized language detection (Python, HTML, CSS, JavaScript, TypeScript).
+- **Groq AI Assistant & Debugging**: Project-aware chat with SSE streaming, Python AST symbol indexing, Beginner/Professional explanation modes, and root-cause investigation.
+- **Safe AI Code Changes**: Explicit-approval Monaco `DiffEditor` review, stale-patch detection, atomic multi-file application, change history, and version-checked rollback.
+- **Execution & Live Preview**: Sandboxed HTML/CSS/JS `iframe` preview with responsive viewports, `RuntimeRegistry`, and Docker-ready `ExecutionManager` (safe `HTTP 503` when Docker is unavailable).
+- **Authentication**: Supabase Auth (Sign Up, Sign In, Password Reset, JWT `ES256`/`RS256` JWKS & `HS256` verification).
 
-## Objectives
+---
 
-- Provide a fast, modern, and extensible developer workspace.
-- Integrate AI-assisted coding and reasoning directly into the development workflow.
-- Maintain a clean separation between frontend UI, backend API orchestration, and data persistence.
-- Support future desktop packaging without compromising web-first development speed.
-
-## Planned Features
-
-- **Workspace & Code Editor**: Project file exploration and code editing powered by Monaco Editor (planned).
-- **AI Developer Assistant**: Context-aware code generation, explanation, and debugging via Groq API (planned).
-- **Authentication & Persistence**: User accounts and workspace state backed by Supabase Auth and PostgreSQL (planned).
-- **Desktop Application**: Cross-platform desktop distribution via Tauri in a later phase.
-
-## Technology Stack
+## Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
-| **Frontend** | React, TypeScript, Vite, Tailwind CSS |
-| **Editor** | Monaco Editor *(planned)* |
-| **Backend** | Python, FastAPI |
-| **Database & Auth** | Supabase PostgreSQL, Supabase Auth *(planned)* |
-| **AI** | Groq API *(planned)* |
-| **Desktop** | Tauri *(planned for A6)* |
+| **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS 3, Monaco Editor, Lucide React |
+| **Backend** | Python 3.14, FastAPI, Pydantic v2, HTTPX, PyJWT |
+| **Database & Auth** | Supabase PostgreSQL (RLS) + Supabase Auth |
+| **AI** | Groq API (`openai/gpt-oss-120b`) |
 
-## Architecture Overview
+---
 
-```text
-devpilot_AI/
-├── frontend/       # React + TypeScript + Vite + Tailwind CSS client
-├── backend/        # Python + FastAPI service & AI orchestration
-├── docs/           # Project documentation & architecture notes
-├── .env.example    # Environment variable template (no real secrets)
-├── .gitignore      # Git ignore rules for Node, Python, IDEs, and secrets
-└── README.md       # Project overview and setup guide
-```
+## Setup & Deployment
 
-## Git Workflow
+### 1. Prerequisites
+- Node.js 20+ & npm
+- Python 3.11+ & pip
+- Supabase project (with SQL Editor access)
+- Groq API key
+- Docker Desktop (optional, required for live containerized Python/Node execution)
 
-- `main`: Stable production-ready branch.
-- `develop`: Ongoing integration and development branch.
-- `feature/<feature-name>`: Short-lived feature branches created from `develop`.
+### 2. Environment Configuration
+Copy `.env.example` to `backend/.env` and populate `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `GROQ_API_KEY`. Never commit `.env`.
 
-## Setup Instructions
+### 3. Database Migrations
+Run in order in the Supabase SQL Editor:
+1. `backend/migrations/001_initial_schema.sql`
+2. `backend/migrations/002_ai_conversations.sql`
+3. `backend/migrations/003_ai_changes.sql`
 
-### Prerequisites
-
-- **Node.js** (v20+ recommended) and **npm**
-- **Python** (3.11+ recommended) and **pip**
-- **Git**
-
-### 1. Clone the Repository
-
+### 4. Backend Startup
 ```bash
-git clone https://github.com/Tejaswaykole/devpilot_AI.git
-cd devpilot_AI
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-### 2. Configure Environment Variables
-
-Copy `.env.example` to `.env` and populate the required keys:
-
+### 5. Frontend Startup & Production Build
 ```bash
-cp .env.example .env
+cd frontend
+npm install
+npm run dev       # Development
+npm run build     # Production bundle -> frontend/dist/
 ```
-
-> **Note:** Never commit `.env` or expose service-role/API keys.
-
-### 3. Frontend & Backend Scaffolds
-
-Frontend (`frontend/`) and backend (`backend/`) scaffolds will be initialized in the next phase (`A1`).

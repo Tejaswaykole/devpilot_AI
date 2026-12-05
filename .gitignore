@@ -1,9 +1,21 @@
 # Environment & Secrets
 .env
 .env.*
+backend/.env
+frontend/.env
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+secrets.*
+credentials.*
+
+# Build & TypeScript Cache
+*.tsbuildinfo
+
+# Unnecessary / Internal Docs
+docs/
 
 # Node.js / Frontend
 node_modules/
